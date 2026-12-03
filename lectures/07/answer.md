@@ -2,78 +2,104 @@
 
 ## 演習
 
-<!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
+- **STEP 3 の plan の最後の行**：`Plan: 36 to add, 0 to change, 0 to destroy.`
+- **STEP 3 の plan（aws_lambda_function.chat）**：
 
-- STEP 3 の plan の最後の行：
-- STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
+~~~text
+  # aws_lambda_function.chat will be created
+  + resource "aws_lambda_function" "chat" {
+      + architectures                  = (known after apply)
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + filename                       = "./.build/chat_lambda.zip"
+      + function_name                  = "simplechat-chat"
+      + handler                        = "index.lambda_handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 128
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + region                         = "us-east-1"
+      + reserved_concurrent_executions = -1
+      + response_streaming_invoke_arn  = (known after apply)
+      + role                           = (known after apply)
+      + runtime                        = "python3.14"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + timeout                        = 30
+      + version                        = (known after apply)
 
-```text
+      + environment {
+          + variables = {
+              + "MODEL_ID"                = "us.amazon.nova-lite-v1:0"
+              + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock"
+            }
+        }
 
-```
+      + ephemeral_storage (known after apply)
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
-- STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
+      + logging_config (known after apply)
 
-```text
+      + tracing_config (known after apply)
+    }
+~~~
 
-```
+- **STEP 4 の apply の最後の行**：未記録（state list とアプリの動作で構築を確認）。
+- **STEP 4 の cloudfront_distribution_id**：`E8DPSHB5W8CQA`
+- **STEP 5 のログイン前の API の結果**：`HTTP/2 401`
+- **STEP 5 の Lambda のログ**：
 
-- 気づき・疑問：
+~~~text
+2026-12-03T12:01:38.437000+00:00 2026/12/03/[$LATEST]a5bb72ce329a48e6b32f2be70820f8fb Using model: us.amazon.nova-lite-v1:0
+2026-12-03T12:01:39.397000+00:00 2026/12/03/[$LATEST]a5bb72ce329a48e6b32f2be70820f8fb Switching to the shared Bedrock role (temporary, for lecture 7): arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock
+2026-12-03T12:01:42.484000+00:00 2026/12/03/[$LATEST]a5bb72ce329a48e6b32f2be70820f8fb Bedrock response: {"output": {"message": {"content": [{"text": "日本は東アジアに位置する国で、東京都を首都としています。東京はアジア有数の大都市で、世界的な金融センター、商業、文化、教育、研究の中心地です。皇居は東京都千代田区に位置し、天皇陀の住居とされており、訪日観光客にも人気のスポットです。また、東京スカイツリーや東京タワー、浅草寺、渋谷や原宿などの観光スポットも有名です。\n\nまた、日本の政府機関はほぼすべて東京に集中しており、内閣官房、衆議院、参議院、最高裁判所などの主要機関が集中しています。東京は日本の経済、政治、文化の中心地であり、国内外から多くの人々が訪れる都市です。\n\n東京都は13世紀に鎌倉幕府が設立されて以来、日本の首都として機能してきました。現在、東京は世界で最も人口の多い都市圏の一つであり、約3億800万人の人々が住んでいます。東京は、地理的、経済的、文化的に日本を代表する都市であり、世界中の多くの人々に知られています。"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 7, "outputTokens": 257, "totalTokens": 264, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-03T12:01:42.498000+00:00 2026/12/03/[$LATEST]a5bb72ce329a48e6b32f2be70820f8fb REPORT RequestId: 00e4cfc4-b51c-4c78-9029-503d3eb0a74b    Duration: 5787.85 ms    Billed Duration: 6084 ms    Memory Size: 128 MB    Max Memory Used: 92 MB    Init Duration: 295.35 ms
+~~~
+
+- **気づき**：自分のAWSアカウントではBedrockの日次トークン上限に達していたが、共有Bedrockに切り替わり回答を取得できた。
 
 ## 宿題
 
-<!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
+- **取り組んだレベル**：基礎
+- **やったこと**：Terraformでチャットアプリを構築し、ログイン、回答生成、未認証APIアクセスの拒否を確認した。
+- **動作**：12月3日21:01（日本時間）に質問を実行。モデルは`us.amazon.nova-lite-v1:0`、入力7・出力257トークン（合計264）。Lambdaの実行時間は5.79秒、課金対象時間は6.084秒、最大使用メモリは92 MB（割当128 MB）。
+- **公開範囲**：画面はURLを知っていればアクセスできるが、チャットAPIの利用にはCognitoの認証が必要。未認証では401が返った。自己サインアップは無効で、登録済みユーザーのみ利用できる。S3は非公開設定（planで確認）。
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
-- 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+### 構成
 
-### 実装 の記録
+| 役割 | 主なTerraformリソース（state listで確認） |
+|---|---|
+| 画面配信 | `aws_cloudfront_distribution.website` |
+| 画面の保存 | `aws_s3_bucket.website`、`aws_s3_object.frontend` |
+| 認証 | `aws_cognito_user_pool.chatbot`、`aws_cognito_user_pool_client.chatbot`、`aws_cognito_user.allowed[0]` |
+| API | `aws_api_gateway_rest_api.chatbot`、`aws_api_gateway_authorizer.cognito` |
+| 処理 | `aws_lambda_function.chat` |
+| 推論 | Amazon Bedrock（Lambdaから呼び出し。権限は`aws_iam_role_policy.chat_lambda_bedrock`） |
+| ログ | `aws_cloudwatch_log_group.chat_lambda` |
 
-<!-- 実装まで進んだら書きます。 -->
+### 月額試算
 
-- 変更したところと理由：
-- plan の差分（最後の行と、変わるリソース）：
-- 変更の前後の結果（同じ質問での違い）：
-- 戻し方と、戻した結果：
+- **前提**：20人 × 1日10回 × 月20日 = 4,000回。1回あたり入力7・出力257トークン（実測）。
+- **単価**：Nova Liteは入力100万トークンあたり$0.06、出力$0.24（[AWS公式記事](https://aws.amazon.com/blogs/migration-and-modernization/migrate-your-ai-workloads-to-amazon-bedrock/)を参考）。
+- **推定費用**：4,000 × (7 × 0.06 + 257 × 0.24) ÷ 1,000,000 = $0.2484／月。
+- **制約**：1回の実測から推論費用のみを試算した。無料枠の控除前で、Lambda等の料金は含まない。会話履歴や回答の長さによっても変わる。
 
-### 発展1 の記録
-
-<!-- 発展1 まで進んだら書きます。API キーは書きません。 -->
-
-- 接続先と、使ったモデル：
-- API の仕様（認証・リクエストとレスポンスの形）：
-- API キーの渡し方：
-- 観測した失敗と、その原因・修正の根拠：
-- 動作の結果（Lambda のログなど）：
-- 元に戻した結果（発展2 に進む場合。plan の最後の行と、ログの `Using model:`）：
-
-### 発展2 の記録
-
-<!-- 発展2 まで進んだら書きます。plan やログは、必要な部分を貼り付けてかまいません（アカウント ID・メールアドレスは伏せます。plan は STEP 3 の手順 5 のコマンドの結果から貼ります）。 -->
-
-- 2-1 判断の基準（Green を出す前に決めたもの）：
-- 2-1 Green の変更：
-- 2-1 各段階の plan の最後の行（エイリアス化・カナリア・切り替え・切り戻し）：
-- 2-1 カナリアの結果（バージョンごとの回数、ログで見た違い）：
-- 2-1 切り替えたか、切り戻したか、その理由：
-- 2-1 切り戻しにかかった時間：
-- 2-1 Terraform を通さずに切り戻したときの plan と、どちらにそろえたか：
-- 2-2 使った AI と、指示（貼り付け）：
-- 2-2 ① デプロイの報告と、自分の判断：
-- 2-2 ② カナリアの状況の報告と、自分の判断：
-- 2-2 ③ 切り替えの報告と、自分の判断：
-- 2-2 AI の誤り・ルールに反した動き、自分で行った 2-1 との違い：
+- **AIの利用**：ChatGPTで手順の整理、設定エラーやログインの対処、費用計算、解答の整理を行った。コマンドの実行、アプリの操作、ログの取得は自分で行った。
+- **気づき・疑問**：認証や推論、ログの管理を分離して構築できることが分かった。一方、回答には東京の人口や歴史に誤りがあった。システムの動作確認と回答の品質評価は分けて行う必要があると感じた。
 
 ## 片付け
 
-<!-- 宿題まで書き終え、もう AWS を使わないと決めたときに片付けて、この欄を書いて push します。
-     期限を過ぎても発展を続ける場合は「後で行う」を選んで予定の時期を書き、片付けたらこの欄を書き直して push します。 -->
-
-- 片付けの状況：済 / 後で行う（予定の時期：　　）
-- `terraform destroy` の最後の行：
-- state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：
+- 片付けの状況：済
+- `terraform destroy` の最後の行：未記録（state に管理中のリソースがないことを確認）。
+- state用のバケットの削除：バケット simplechat-tfstate-<ACCOUNT_ID>-us-east-1 を削除しました。
